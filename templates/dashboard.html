@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block page_title %} · Admin Dashboard{% endblock %}
+{% block content %}
+<div class="admin-page">
+    <div class="admin-header">
+        <div>
+            <h2 class="admin-title">Admin Dashboard</h2>
+            <p class="admin-subtitle">Manage and resolve civic reports</p>
+        </div>
+        <div class="admin-header-right">
+            <span class="admin-badge"><i class="fa-solid fa-shield-halved"></i> Admin</span>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="admin-stats-row">
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon" style="background:rgba(0,149,246,0.15);color:#0095f6;"><i class="fa-solid fa-clipboard-list"></i></div>
+            <div>
+                <div class="admin-stat-num">{{ posts|length }}</div>
+                <div class="admin-stat-label">Total Reports</div>
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon" style="background:rgba(251,133,0,0.15);color:#fb8500;"><i class="fa-solid fa-clock"></i></div>
+            <div>
+                <div class="admin-stat-num">{{ posts|selectattr('status','eq','Pending')|list|length }}</div>
+                <div class="admin-stat-label">Pending</div>
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon" style="background:rgba(255,209,102,0.15);color:#ffd166;"><i class="fa-solid fa-spinner"></i></div>
+            <div>
+                <div class="admin-stat-num">{{ posts|selectattr('status','eq','In Progress')|list|length }}</div>
+                <div class="admin-stat-label">In Progress</div>
+            </div>
+        </div>
+        <div class="admin-stat-card">
+            <div class="admin-stat-icon" style="background:rgba(6,214,160,0.15);color:#06d6a0;"><i class="fa-solid fa-circle-check"></i></div>
+            <div>
+                <div class="admin-stat-num">{{ posts|selectattr('status','eq','Resolved')|list|length }}</div>
+                <div class="admin-stat-label">Resolved</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="admin-filters">
+        <a href="{{ url_for('admin.dashboard') }}" class="admin-filter-btn {% if not request.args.get('status') %}active{% endif %}">All</a>
+        <a href="{{ url_for('admin.dashboard', status='Pending') }}" class="admin-filter-btn {% if request.args.get('status') == 'Pending' %}active{% endif %}" style="--filter-color:#fb8500;">Pending</a>
+        <a href="{{ url_for('admin.dashboard', status='In Progress') }}" class="admin-filter-btn {% if request.args.get('status') == 'In Progress' %}active{% endif %}" style="--filter-color:#ffd166;">In Progress</a>
+        <a href="{{ url_for('admin.dashboard', status='Resolved') }}" class="admin-filter-btn {% if request.args.get('status') == 'Resolved' %}active{% endif %}" style="--filter-color:#06d6a0;">Resolved</a>
+    </div>
+
+    <!-- Reports List -->
+    <div class="admin-reports">
+        {% for post in posts %}
+        <div class="admin-report-card" id="report-{{ post.id }}">
+            <!-- Card Header -->
+            <div class="admin-card-header">
+                <div class="admin-report-author">
+                    <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random&size=40" class="admin-avatar" alt="">
+                    <div>
+                        <div class="admin-report-username">{{ post.author.username }}</div>
+                        <div class="admin-report-meta">{{ post.created_at.strftime('%b %d, %Y · %I:%M %p') }}</div>
+                    </div>
+                </div>
+                <span class="post-label bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">{{ post.status }}</span>
+            </div>
+
+            <!-- Dept & Location -->
+            <div class="admin-report-info">
+                <span class="admin-info-tag"><i class="fa-solid fa-tag"></i> {{ post.department }}</span>
+                <span class="admin-info-tag"><i class="fa-solid fa-location-dot"></i> {{ post.location }}</span>
+            </div>
+
+            <!-- Media -->
+            {% if post.media_url %}
+            <div class="admin-media">
+                {% if post.media_url.endswith('.mp4') or post.media_url.endswith('.mov') or post.media_url.endswith('.webm') %}
+                    <video src="{{ post.media_url }}" controls style="width:100%;max-height:280px;border-radius:8px;"></video>
+                {% else %}
+                    <img src="{{ post.media_url }}" alt="post" style="width:100%;max-height:280px;object-fit:cover;border-radius:8px;">
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Caption -->
+            <p class="admin-caption">{{ post.caption }}</p>
+
+            <!-- Engagement -->
+            <div class="admin-engagement">
+                <span><i class="fa-solid fa-heart" style="color:#ed4956;"></i> {{ post.likes.count() }} likes</span>
+                <span><i class="fa-regular fa-comment"></i> {{ post.comments.count() }} comments</span>
+            </div>
+
+            <div class="admin-divider"></div>
+
+            <!-- Update Status -->
+            <form action="{{ url_for('admin.update_status', post_id=post.id) }}" method="POST" class="admin-status-form">
+                <label class="admin-form-label">Update Status</label>
+                <div class="admin-status-row">
+                    <select name="status" class="admin-select">
+                        <option value="Pending" {% if post.status == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="In Progress" {% if post.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                        <option value="Resolved" {% if post.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                    </select>
+                    <button type="submit" class="admin-btn-update">Update</button>
+                </div>
+            </form>
+
+            {% if post.status != 'Resolved' %}
+            <!-- Resolve with Proof -->
+            <div class="admin-resolve-section">
+                <button class="admin-resolve-toggle" onclick="toggleResolve({{ post.id }})">
+                    <i class="fa-solid fa-circle-check"></i> Mark as Resolved with Proof
+                </button>
+                <div class="admin-resolve-form" id="resolve-form-{{ post.id }}" style="display:none;">
+                    <form action="{{ url_for('admin.resolve_post', post_id=post.id) }}" method="POST" enctype="multipart/form-data">
+                        <textarea name="description" class="admin-textarea" placeholder="Describe how the issue was resolved..." required></textarea>
+                        <div class="admin-file-upload">
+                            <label class="admin-file-label">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Upload proof (optional)
+                                <input type="file" name="media" accept="image/*,video/*" style="display:none;">
+                            </label>
+                        </div>
+                        <button type="submit" class="admin-btn-resolve"><i class="fa-solid fa-check"></i> Submit Resolution</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+                {% if post.resolution %}
+                <div class="admin-resolved-proof">
+                    <i class="fa-solid fa-circle-check" style="color:#06d6a0;"></i>
+                    <div>
+                        <strong>Resolution:</strong> {{ post.resolution.description }}
+                        {% if post.resolution.media_url %}
+                        <br><a href="{{ post.resolution.media_url }}" target="_blank" class="admin-proof-link">View Proof</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="admin-empty">
+            <i class="fa-solid fa-clipboard-check"></i>
+            <p>No reports found{% if request.args.get('status') %} with status "{{ request.args.get('status') }}"{% endif %}.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+function toggleResolve(id) {
+    const el = document.getElementById('resolve-form-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

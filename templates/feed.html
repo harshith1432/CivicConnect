@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block page_title %} · Feed{% endblock %}
+{% block content %}
+<div class="feed-layout">
+    <!-- CENTER: Feed -->
+    <div class="feed-wrapper">
+        <!-- Stories Strip -->
+        <div class="stories-strip">
+            <!-- Current user story (add) -->
+            <div class="story-item story-add" onclick="alert('Story creation coming soon!')">
+                <div class="story-circle story-circle-add">
+                    <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=random&size=66" alt="your story">
+                    <div class="story-add-icon"><i class="fa-solid fa-plus"></i></div>
+                </div>
+                <span class="story-label">Your story</span>
+            </div>
+            {% for u in story_users %}
+            <div class="story-item" data-user-id="{{ u.id }}">
+                <div class="story-circle story-unseen">
+                    <img src="https://ui-avatars.com/api/?name={{ u.username }}&background=random&size=66" alt="{{ u.username }}">
+                </div>
+                <span class="story-label">{{ u.username[:9] }}</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Posts -->
+        {% for post in posts %}
+        <article class="post" id="post-{{ post.id }}">
+            <!-- Post Header -->
+            <div class="post-header">
+                <div class="post-author">
+                    <div class="story-circle story-circle-sm {% if loop.index <= 3 %}story-unseen{% endif %}">
+                        <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random&size=32" class="avatar" alt="{{ post.author.username }}">
+                    </div>
+                    <div>
+                        <div class="post-author-name">{{ post.author.username }}</div>
+                        <div class="post-author-meta">
+                            <span>{{ post.location }}</span>
+                            <span class="post-time">• {{ post.created_at.strftime('%b %d') }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="post-header-right">
+                    <span class="post-label bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">{{ post.status }}</span>
+                    <button class="post-more-btn" onclick="togglePostMenu({{ post.id }})"><i class="fa-solid fa-ellipsis"></i></button>
+                    <div class="post-dropdown" id="menu-{{ post.id }}" style="display:none;">
+                        <button class="post-dropdown-item" onclick="copyLink({{ post.id }})"><i class="fa-solid fa-link"></i> Copy link</button>
+                        {% if post.author.id == current_user.id %}
+                        <button class="post-dropdown-item post-dropdown-danger" onclick="confirmDelete({{ post.id }})"><i class="fa-solid fa-trash"></i> Delete</button>
+                        {% else %}
+                        <button class="post-dropdown-item post-dropdown-danger"><i class="fa-solid fa-flag"></i> Report</button>
+                        {% endif %}
+                        <button class="post-dropdown-item" onclick="togglePostMenu({{ post.id }})"><i class="fa-solid fa-xmark"></i> Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post Media -->
+            <div class="post-media">
+                {% if post.media_url and (post.media_url.endswith('.mp4') or post.media_url.endswith('.webm') or post.media_url.endswith('.mov')) %}
+                    <video src="{{ post.media_url }}" controls loop muted playsinline></video>
+                {% elif post.media_url %}
+                    <img src="{{ post.media_url }}" alt="Civic issue" loading="lazy" ondblclick="quickLike({{ post.id }}, this)">
+                {% else %}
+                    <div class="post-no-media">
+                        <i class="fa-solid fa-{% if post.department == 'Water' %}droplet{% elif post.department == 'Roads' %}road{% elif post.department == 'Electricity' %}bolt{% elif post.department == 'Sanitation' %}trash{% else %}building{% endif %}"></i>
+                        <p>{{ post.department }} Issue</p>
+                        <small>{{ post.location }}</small>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Post Actions -->
+            <div class="post-actions">
+                <div class="action-left">
+                    <form action="{{ url_for('main.like_post', post_id=post.id) }}" method="POST" style="margin:0;" id="like-form-{{ post.id }}">
+                        <button type="submit" class="action-btn like-btn {% if current_user.id in post.likes.with_entities(Like.user_id).all()|map(attribute=0)|list %}liked{% endif %}" id="like-btn-{{ post.id }}">
+                            <i class="fa-{% if current_user.id in post.likes.with_entities(Like.user_id).all()|map(attribute=0)|list %}solid{% else %}regular{% endif %} fa-heart"></i>
+                        </button>
+                    </form>
+                    <button class="action-btn" onclick="focusComment('comment-input-{{ post.id }}')">
+                        <i class="fa-regular fa-comment"></i>
+                    </button>
+                    <button class="action-btn share-btn" onclick="sharePost('{{ post.author.username }}', '{{ post.caption[:50] }}')">
+                        <i class="fa-regular fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="action-right">
+                    <button class="action-btn bookmark-btn" onclick="toggleBookmark(this)">
+                        <i class="fa-regular fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Likes -->
+            <div class="post-likes" id="likes-count-{{ post.id }}">
+                {{ post.likes.count() }} like{% if post.likes.count() != 1 %}s{% endif %}
+            </div>
+
+            <!-- Caption -->
+            <div class="post-caption">
+                <a href="{{ url_for('main.profile') }}" class="post-author-name-cap">{{ post.author.username }}</a>
+                <span class="caption-text" id="cap-{{ post.id }}">{{ post.caption[:120] }}</span>
+                {% if post.caption|length > 120 %}
+                <button class="more-text-btn" onclick="expandCaption({{ post.id }}, '{{ post.caption|replace("'", "\\'") }}')">more</button>
+                {% endif %}
+                <br>
+                <a href="{{ url_for('main.search') }}?q={{ post.department }}" class="post-hashtag">#{{ post.department | replace(' ', '') }}</a>
+                <a href="{{ url_for('main.search') }}?q={{ post.location }}" class="post-hashtag">#{{ post.location | replace(' ', '') | replace(',','') | lower }}</a>
+            </div>
+
+            <!-- Comments -->
+            {% set comments = post.comments.order_by(Comment.created_at.desc()).limit(3).all() %}
+            {% if post.comments.count() > 3 %}
+            <button class="post-view-comments" onclick="openPostModal({{ post.id }})">View all {{ post.comments.count() }} comments</button>
+            {% endif %}
+            <div class="post-comments" id="comments-{{ post.id }}">
+                {% for c in comments %}
+                <div class="comment-row">
+                    <span class="comment-username">{{ c.author.username }}</span>
+                    <span class="comment-text">{{ c.text }}</span>
+                    <button class="comment-like-btn"><i class="fa-regular fa-heart"></i></button>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Post Time -->
+            <div class="post-timestamp">{{ post.created_at.strftime('%B %d, %Y').upper() }}</div>
+
+            <!-- Add Comment -->
+            <form class="post-add-comment" action="{{ url_for('main.comment_post', post_id=post.id) }}" method="POST">
+                <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=random&size=32" class="avatar" alt="" style="flex-shrink:0;">
+                <input type="text" name="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Add a comment…">
+                <button type="submit" class="comment-post-btn">Post</button>
+            </form>
+
+            <!-- Resolution Banner -->
+            {% if post.resolution %}
+            <div class="resolution-banner">
+                <i class="fa-solid fa-circle-check"></i>
+                <span><strong>Resolved:</strong> {{ post.resolution.description }}</span>
+                {% if post.resolution.media_url %}
+                <a href="{{ post.resolution.media_url }}" target="_blank" class="resolution-proof">View proof</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </article>
+        {% else %}
+        <div class="feed-empty">
+            <div class="feed-empty-icon"><i class="fa-regular fa-image"></i></div>
+            <h3>No Reports Yet</h3>
+            <p>Start by reporting a civic issue in your area.</p>
+            <a href="{{ url_for('main.create_post') }}" class="feed-empty-btn">Create your first report</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- RIGHT: Suggested Users Panel -->
+    <div class="feed-right-panel">
+        <div class="panel-user-row">
+            <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=random&size=44" class="panel-avatar" alt="">
+            <div class="panel-user-info">
+                <div class="panel-username">{{ current_user.username }}</div>
+                <div class="panel-fullname">{{ current_user.full_name or 'CivicConnect User' }}</div>
+            </div>
+            <a href="{{ url_for('auth.logout') }}" class="panel-switch-btn">Log out</a>
+        </div>
+
+        <div class="panel-section-title">Suggested for you</div>
+        <div class="panel-suggestions">
+            {% for post in posts[:5] %}
+            <div class="panel-suggest-row">
+                <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random&size=32" class="panel-avatar-sm" alt="">
+                <div class="panel-suggest-info">
+                    <div class="panel-suggest-name">{{ post.author.username }}</div>
+                    <div class="panel-suggest-sub">Reported in {{ post.department }}</div>
+                </div>
+                <button class="panel-follow-btn {% if current_user.is_following(post.author) %}following{% endif %}" data-user-id="{{ post.author.id }}">
+                    {% if current_user.is_following(post.author) %}Following{% else %}Follow{% endif %}
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="panel-footer">
+            <a href="#">About</a> · <a href="#">Help</a> · <a href="#">Privacy</a> · <a href="#">Terms</a> · <a href="#">Locations</a>
+            <p style="margin-top:8px;color:var(--ig-secondary-text);font-size:11px;">© 2025 CIVICCONNECT</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Logic moved to main.js
+</script>
+
+<style>
+@keyframes heartPop {
+    0% { transform: translate(-50%,-50%) scale(0); opacity: 0.9; }
+    50% { transform: translate(-50%,-50%) scale(1.2); opacity: 1; }
+    100% { transform: translate(-50%,-50%) scale(1); opacity: 0; }
+}
+</style>
+{% endblock %}

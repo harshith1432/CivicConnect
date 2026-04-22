@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block page_title %} · Sign Up{% endblock %}
+{% block auth_content %}
+<div class="auth-landing-container">
+    <div class="auth-right" style="margin: 0 auto;">
+        <div class="auth-box">
+            <h1 class="logo">CivicConnect</h1>
+            <p style="color: var(--ig-secondary-text); font-weight: 600; font-size: 16px; margin-bottom: 15px; line-height: 20px;">Sign up to see reports and videos from your local civic departments.</p>
+            
+            <button class="btn-primary" style="margin-bottom: 15px;"><i class="fa-brands fa-square-facebook"></i> Log in with Facebook</button>
+            
+            <div class="auth-divider">
+                <div class="line"></div>
+                <div class="text">OR</div>
+                <div class="line"></div>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.signup') }}">
+                <input type="text" name="email_or_phone" class="input-field" placeholder="Mobile Number or Email" required>
+                <input type="text" name="full_name" class="input-field" placeholder="Full Name" required>
+                <input type="text" name="username" class="input-field" placeholder="Username" required>
+                <input type="password" name="password" class="input-field" placeholder="Password" required>
+                
+                <p style="color: var(--ig-secondary-text); font-size: 12px; margin: 15px 0;">People who use our service may have uploaded your contact information to CivicConnect. <a href="#" style="color: var(--ig-link);">Learn More</a></p>
+                <p style="color: var(--ig-secondary-text); font-size: 12px; margin-bottom: 15px;">By signing up, you agree to our <a href="#" style="color: var(--ig-link);">Terms</a> , <a href="#" style="color: var(--ig-link);">Privacy Policy</a> and <a href="#" style="color: var(--ig-link);">Cookies Policy</a> .</p>
+
+                <button type="submit" class="btn-primary">Sign up</button>
+            </form>
+        </div>
+        
+        <div class="auth-box" style="margin-top: 10px; padding: 25px;">
+            <p style="font-size: 14px;">Have an account? <a href="{{ url_for('auth.login') }}" style="font-weight: 600; color: var(--ig-primary-button);">Log in</a></p>
+        </div>
+
+        <div class="get-the-app">
+            <p>Get the app.</p>
+            <div class="app-stores">
+                <img src="https://static.cdninstagram.com/rsrc.php/v3/yt/r/Yfc020c87j0.png" alt="Get it on Google Play">
+                <img src="https://static.cdninstagram.com/rsrc.php/v3/yz/r/c5Rp7Ym-Klz.png" alt="Get it from Microsoft">
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+.sidebar, .bottom-nav { display: none !important; }
+.main-content { margin-left: 0; width: 100%; padding-top: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+</style>
+{% endblock %}

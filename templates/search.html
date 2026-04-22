@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block page_title %} · Search{% endblock %}
+{% block content %}
+<div class="search-page">
+    <!-- Search Bar -->
+    <div class="search-header">
+        <form class="search-bar-form" action="{{ url_for('main.search') }}" method="GET" id="search-form">
+            <div class="search-bar-wrap">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" name="q" class="search-input" placeholder="Search" value="{{ query or '' }}" autocomplete="off" id="search-q">
+                <button type="button" class="search-clear" style="display:{% if query %}block{% else %}none{% endif %};" onclick="clearSearch()">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if query %}
+    <!-- Results -->
+    {% if users %}
+    <div class="search-section">
+        <div class="search-section-title">People</div>
+        {% for user in users %}
+        <div class="search-user-row">
+            <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=random&size=44" class="search-user-avatar" alt="{{ user.username }}">
+            <div class="search-user-info">
+                <div class="search-user-username">{{ user.username }}</div>
+                <div class="search-user-fullname">{{ user.full_name or 'CivicConnect User' }}</div>
+            </div>
+            <button class="btn-follow" onclick="toggleFollow(this)">Follow</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if posts %}
+    <div class="search-section">
+        <div class="search-section-title">Reports ({{ posts|length }})</div>
+        <div class="explore-grid">
+            {% for post in posts %}
+            <div class="explore-item" data-post-id="{{ post.id }}" data-dept="{{ post.department }}" onclick="event.preventDefault(); openPostModal({{ post.id }})">
+                {% if post.media_url and (post.media_url.endswith('.mp4') or post.media_url.endswith('.webm')) %}
+                    <video src="{{ post.media_url }}" muted></video>
+                    <div class="explore-reel-badge"><i class="fa-solid fa-clapperboard"></i></div>
+                {% elif post.media_url %}
+                    <img src="{{ post.media_url }}" alt="{{ post.department }}" loading="lazy">
+                {% else %}
+                    <div class="explore-no-media">
+                        <i class="fa-solid fa-building"></i>
+                        <span>{{ post.department }}</span>
+                    </div>
+                {% endif %}
+                <span class="explore-status-badge bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">{{ post.status }}</span>
+                <div class="explore-hover">
+                    <span><i class="fa-solid fa-heart"></i> {{ post.likes.count() }}</span>
+                    <span><i class="fa-solid fa-comment"></i> {{ post.comments.count() }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not users and not posts %}
+    <div class="search-empty">
+        <i class="fa-solid fa-magnifying-glass" style="font-size:48px;color:var(--ig-text3);"></i>
+        <h3>No results for "{{ query }}"</h3>
+        <p class="search-empty-sub">Make sure all words are spelled correctly, or try different keywords.</p>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Default: Browse by Department -->
+    <div class="search-section">
+        <div class="search-section-title">Browse Departments</div>
+        <div class="dept-tags">
+            <a href="{{ url_for('main.search') }}?q=Water" class="dept-tag">
+                <i class="fa-solid fa-droplet"></i> Water
+            </a>
+            <a href="{{ url_for('main.search') }}?q=Roads" class="dept-tag">
+                <i class="fa-solid fa-road"></i> Roads
+            </a>
+            <a href="{{ url_for('main.search') }}?q=Electricity" class="dept-tag">
+                <i class="fa-solid fa-bolt"></i> Electricity
+            </a>
+            <a href="{{ url_for('main.search') }}?q=Sanitation" class="dept-tag">
+                <i class="fa-solid fa-trash"></i> Sanitation
+            </a>
+            <a href="{{ url_for('main.search') }}?q=Public Parks" class="dept-tag">
+                <i class="fa-solid fa-tree"></i> Public Parks
+            </a>
+            <a href="{{ url_for('main.search') }}?q=Pending" class="dept-tag">
+                <i class="fa-solid fa-clock" style="color:var(--ig-pending);"></i> Pending
+            </a>
+            <a href="{{ url_for('main.search') }}?q=Resolved" class="dept-tag">
+                <i class="fa-solid fa-circle-check" style="color:var(--ig-success);"></i> Resolved
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Searches -->
+    <div class="search-section" id="recent-searches">
+        <div style="display:flex;align-items:center;justify-content:space-between; margin-bottom:12px;">
+            <div class="search-section-title" style="margin-bottom:0;">Recent</div>
+            <button style="color:var(--ig-btn);font-size:14px;font-weight:700;" onclick="clearRecent()">Clear all</button>
+        </div>
+        <div id="recent-list">
+            <!-- Dynamically populated from localStorage -->
+        </div>
+        <div id="no-recent" style="color:var(--ig-text2);font-size:14px;text-align:center;padding:20px;display:none;">No recent searches.</div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function clearSearch() {
+    const input = document.getElementById('search-q');
+    input.value = '';
+    input.focus();
+    document.querySelector('.search-clear').style.display = 'none';
+}
+function toggleFollow(btn) {
+    const following = btn.textContent === 'Following';
+    btn.textContent = following ? 'Follow' : 'Following';
+    btn.classList.toggle('following');
+}
+
+// Recent searches with localStorage
+function loadRecent() {
+    const recent = JSON.parse(localStorage.getItem('cc_recent_searches') || '[]');
+    const list = document.getElementById('recent-list');
+    const noneEl = document.getElementById('no-recent');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!recent.length) { if (noneEl) noneEl.style.display = ''; return; }
+    if (noneEl) noneEl.style.display = 'none';
+    recent.slice(0, 5).forEach(q => {
+        const div = document.createElement('div');
+        div.className = 'search-user-row';
+        div.innerHTML = `
+            <div style="width:44px;height:44px;border-radius:50%;background:var(--ig-bg3);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="fa-solid fa-clock-rotate-left" style="color:var(--ig-text2);"></i>
+            </div>
+            <div class="search-user-info" onclick="window.location='/search?q=${encodeURIComponent(q)}'">
+                <div class="search-user-username">${q}</div>
+            </div>
+            <button style="color:var(--ig-text2);" onclick="removeRecent('${q}', this)"><i class="fa-solid fa-xmark"></i></button>
+        `;
+        list.appendChild(div);
+    });
+}
+function clearRecent() {
+    localStorage.removeItem('cc_recent_searches');
+    loadRecent();
+}
+function removeRecent(q, btn) {
+    let recent = JSON.parse(localStorage.getItem('cc_recent_searches') || '[]');
+    recent = recent.filter(r => r !== q);
+    localStorage.setItem('cc_recent_searches', JSON.stringify(recent));
+    loadRecent();
+}
+
+// Save search to recent
+const queryVal = '{{ query or "" }}';
+if (queryVal) {
+    let recent = JSON.parse(localStorage.getItem('cc_recent_searches') || '[]');
+    recent = [queryVal, ...recent.filter(r => r !== queryVal)].slice(0, 10);
+    localStorage.setItem('cc_recent_searches', JSON.stringify(recent));
+}
+// Auto-submit on type
+const searchQ = document.getElementById('search-q');
+if (searchQ) {
+    let timer;
+    searchQ.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            if (searchQ.value.length >= 2) document.getElementById('search-form').submit();
+        }, 600);
+    });
+}
+loadRecent();
+</script>
+{% endblock %}

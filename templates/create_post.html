@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block page_title %} · Create{% endblock %}
+{% block content %}
+<div class="create-post-page">
+    <!-- Step 1: Drop zone -->
+    <div class="cp-modal" id="cp-step1">
+        <div class="cp-modal-header">
+            <div class="cp-modal-title">Create new post</div>
+        </div>
+        <div class="cp-drop-zone" id="cp-drop-zone">
+            <div class="cp-drop-icon">
+                <i class="fa-regular fa-image"></i>
+                <i class="fa-solid fa-clapperboard" style="font-size:52px;margin-left:-12px;"></i>
+            </div>
+            <div class="cp-drop-title">Drag photos and videos here</div>
+            <div class="cp-drop-sub">Share civic issues from your device</div>
+            <button class="btn-primary" style="width:auto;padding:9px 24px;margin-top:4px;"
+                    onclick="event.stopPropagation();document.getElementById('cp-file-input').click();">
+                Select from computer
+            </button>
+            <input type="file" id="cp-file-input" accept="image/*,video/*" style="display:none;">
+        </div>
+    </div>
+
+    <!-- Step 2: Preview + Details -->
+    <div class="cp-modal" id="cp-step2" style="display:none;">
+        <div class="cp-modal-header">
+            <button class="cp-back-btn" onclick="backToStep1()" title="Back">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div class="cp-modal-title">Create new post</div>
+            <button class="cp-next-btn" id="cp-share-btn" type="button" onclick="document.getElementById('cp-form').submit();">Share</button>
+        </div>
+
+        <form class="cp-body" id="cp-form" action="{{ url_for('main.create_post') }}" method="POST" enctype="multipart/form-data">
+            <input type="file" id="cp-hidden-file" name="media" style="display:none;" required>
+
+            <!-- Preview side -->
+            <div class="cp-preview-panel">
+                <img id="cp-preview-img" src="" alt="Preview" style="display:none;">
+                <video id="cp-preview-vid" src="" controls loop style="display:none;"></video>
+            </div>
+
+            <!-- Details side -->
+            <div class="cp-details-panel">
+                <!-- User row -->
+                <div class="cp-user-row">
+                    <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=random&size=32" style="width:32px;height:32px;border-radius:50%;" alt="">
+                    <span style="font-size:14px;font-weight:700;">{{ current_user.username }}</span>
+                </div>
+
+                <!-- Caption -->
+                <textarea class="cp-caption-input" name="caption" id="cp-caption" placeholder="Write a caption…" maxlength="2200"></textarea>
+                <div class="cp-caption-count"><span>0</span>/2200</div>
+
+                <!-- Emoji row -->
+                <div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--ig-border);margin-bottom:4px;">
+                    {% for e in ['😊','🙁','🚧','💧','⚡','🗑️','🌳','🏗️','🚨','📍'] %}
+                    <button type="button" style="font-size:22px;" onclick="addEmoji('{{ e }}')">{{ e }}</button>
+                    {% endfor %}
+                </div>
+
+                <!-- Department -->
+                <div class="cp-field-row">
+                    <i class="fa-solid fa-tag cp-field-icon"></i>
+                    <select name="department" class="cp-select" id="cp-dept" required>
+                        <option value="" disabled selected>Select Department</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}">{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                    <i class="fa-solid fa-chevron-right cp-field-arrow"></i>
+                </div>
+
+                <!-- Location -->
+                <div class="cp-field-row">
+                    <i class="fa-solid fa-location-dot cp-field-icon"></i>
+                    <input type="text" name="location" class="cp-text-input" placeholder="Add location" id="cp-location" required>
+                    <i class="fa-solid fa-chevron-right cp-field-arrow"></i>
+                </div>
+
+                <!-- Status -->
+                <div class="cp-field-row">
+                    <i class="fa-solid fa-circle-half-stroke cp-field-icon"></i>
+                    <select name="status" class="cp-select">
+                        <option value="Pending" selected>Pending (default)</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-right cp-field-arrow"></i>
+                </div>
+
+                <!-- Accessibility Toggle -->
+                <div class="cp-accessibility-row">
+                    <span>Notify Followers</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" name="notify_followers" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="cp-accessibility-row">
+                    <span>Advanced settings</span>
+                    <i class="fa-solid fa-chevron-right" style="color:var(--ig-text2);"></i>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tips card (shown when no step is active) -->
+    <div style="text-align:center;color:var(--ig-text2);margin-top:24px;font-size:13px;">
+        <i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>
+        Select an image or video to start creating your civic report
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const fileInput = document.getElementById('cp-file-input');
+    const dropZone = document.getElementById('cp-drop-zone');
+    const step1 = document.getElementById('cp-step1');
+    const step2 = document.getElementById('cp-step2');
+    const previewImg = document.getElementById('cp-preview-img');
+    const previewVid = document.getElementById('cp-preview-vid');
+    const hiddenFile = document.getElementById('cp-hidden-file');
+
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files[0];
+        if (file) showPreview(file);
+    });
+
+    dropZone?.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone?.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone?.addEventListener('drop', (e) => {
+        e.preventDefault(); dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file) { showPreview(file); transferFile(file); }
+    });
+
+    function showPreview(file) {
+        const url = URL.createObjectURL(file);
+        const isVideo = file.type.startsWith('video/');
+        if (isVideo) {
+            previewVid.src = url; previewVid.style.display = 'block';
+            previewImg.style.display = 'none';
+        } else {
+            previewImg.src = url; previewImg.style.display = 'block';
+            previewVid.style.display = 'none';
+        }
+        step1.style.display = 'none';
+        step2.style.display = 'flex';
+    }
+
+    function transferFile(file) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        hiddenFile.files = dt.files;
+    }
+
+    // Sync file input to hidden field
+    fileInput.addEventListener('change', () => {
+        const dt = new DataTransfer();
+        if (fileInput.files[0]) {
+            dt.items.add(fileInput.files[0]);
+            hiddenFile.files = dt.files;
+        }
+    });
+
+    // Caption counter
+    const captionEl = document.getElementById('cp-caption');
+    const countEl = document.querySelector('.cp-caption-count span');
+    captionEl?.addEventListener('input', () => { if (countEl) countEl.textContent = captionEl.value.length; });
+
+    // Form validation on share
+    document.getElementById('cp-share-btn').addEventListener('click', (e) => {
+        const dept = document.getElementById('cp-dept').value;
+        const loc = document.getElementById('cp-location').value;
+        if (!dept || !loc) {
+            e.preventDefault();
+            alert('Please select a department and add a location before sharing.');
+            return;
+        }
+        document.getElementById('cp-form').submit();
+    });
+});
+
+function backToStep1() {
+    document.getElementById('cp-step1').style.display = 'flex';
+    document.getElementById('cp-step2').style.display = 'none';
+    document.getElementById('cp-preview-img').style.display = 'none';
+    document.getElementById('cp-preview-vid').pause();
+    document.getElementById('cp-preview-vid').style.display = 'none';
+}
+
+function addEmoji(emoji) {
+    const cap = document.getElementById('cp-caption');
+    cap.value += emoji;
+    cap.dispatchEvent(new Event('input'));
+    cap.focus();
+}
+</script>
+{% endblock %}

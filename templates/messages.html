@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block page_title %} · Messages{% endblock %}
+{% block content %}
+<div class="messages-page" id="messages-page">
+    <!-- LEFT: Conversation list -->
+    <div class="messages-sidebar" id="msg-sidebar">
+        <div class="msg-sidebar-header">
+            <div class="msg-username-title">{{ current_user.username }}</div>
+            <button class="msg-new-btn" title="New Message" onclick="alert('New message coming soon!')">
+                <i class="fa-regular fa-pen-to-square"></i>
+            </button>
+        </div>
+
+        <div class="msg-tabs">
+            <button class="msg-tab active" onclick="switchMsgTab(this,'primary')">Primary</button>
+            <button class="msg-tab" onclick="switchMsgTab(this,'requests')">Requests</button>
+        </div>
+
+        <div class="msg-search">
+            <div class="msg-search-wrap">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" class="msg-search-input" placeholder="Search" id="msg-search-input" oninput="filterConvos(this.value)">
+            </div>
+        </div>
+
+        <div class="msg-list" id="msg-list">
+            {% for user in users %}
+            <div class="msg-user-row" id="convo-{{ user.id }}" data-user-id="{{ user.id }}" data-user-name="{{ user.username }}"
+                 onclick="openConversation('{{ user.id }}', '{{ user.username }}', '{{ user.full_name or user.username }}')">
+                <div class="msg-avatar-wrap">
+                    <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=random&size=56" class="msg-avatar" alt="{{ user.username }}">
+                    {% if loop.index <= 3 %}<div class="msg-online-dot"></div>{% endif %}
+                </div>
+                <div class="msg-user-details">
+                    <div class="msg-user-name">{{ user.username }}</div>
+                    <div class="msg-last-msg">{{ user.full_name or 'Tap to start chatting' }}</div>
+                </div>
+                <div class="msg-time">{{ loop.index }}h</div>
+            </div>
+            {% else %}
+            <div style="padding:40px 20px;text-align:center;color:var(--ig-text2);">
+                <i class="fa-regular fa-paper-plane" style="font-size:48px;margin-bottom:16px;display:block;"></i>
+                <p style="font-size:14px;">No conversations yet. Start connecting!</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- RIGHT: Chat window / welcome -->
+    <div class="messages-chat" id="msg-chat">
+        <!-- Welcome screen (default) -->
+        <div class="chat-welcome" id="chat-welcome">
+            <div class="chat-welcome-icon">
+                <i class="fa-regular fa-paper-plane"></i>
+            </div>
+            <h3>Your Messages</h3>
+            <p>Send private reports and updates to department officials and friends.</p>
+            <button class="btn-primary" style="width:auto;padding:10px 24px;margin-top:16px;" onclick="alert('New message UI coming soon!')">
+                Send message
+            </button>
+        </div>
+
+        <!-- Chat window (shown when conversation selected) -->
+        <div class="chat-window" id="active-chat" style="display:none;">
+            <div class="chat-header">
+                <button class="chat-back-btn" onclick="backToList()"><i class="fa-solid fa-arrow-left"></i></button>
+                <img id="chat-header-avatar" src="" style="width:36px;height:36px;border-radius:50%;" alt="">
+                <div>
+                    <div class="chat-header-name" id="chat-header-name">-</div>
+                    <div class="chat-online-label" id="chat-online-label">Active now</div>
+                </div>
+                <div style="margin-left:auto;display:flex;gap:16px;">
+                    <button style="font-size:22px;color:var(--ig-text);"><i class="fa-solid fa-phone"></i></button>
+                    <button style="font-size:22px;color:var(--ig-text);" onclick="alert('Video call coming soon!')"><i class="fa-solid fa-video"></i></button>
+                    <button style="font-size:22px;color:var(--ig-text);" onclick="toggleChatInfo()"><i class="fa-solid fa-circle-info"></i></button>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages render here -->
+                <div style="text-align:center;color:var(--ig-text2);font-size:13px;padding:20px;">
+                    <i class="fa-solid fa-lock" style="margin-bottom:8px;display:block;font-size:20px;"></i>
+                    Messages are end-to-end encrypted
+                </div>
+            </div>
+
+            <div style="padding:8px 20px;display:flex;gap:16px;align-items:center;color:var(--ig-text2);font-size:22px;border-top:1px solid var(--ig-border);">
+                <button title="Camera" onclick="alert('Camera coming soon!')"><i class="fa-solid fa-camera"></i></button>
+                <button title="Media" onclick="alert('Media upload coming soon!')"><i class="fa-regular fa-image"></i></button>
+                <button title="Audio" onclick="alert('Voice note coming soon!')"><i class="fa-solid fa-microphone"></i></button>
+                <span style="flex:1;"></span>
+                <button title="Emoji"><i class="fa-regular fa-face-smile"></i></button>
+            </div>
+
+            <form class="chat-input-bar" id="chat-form">
+                <input type="text" class="chat-input" id="chat-msg-input" placeholder="Message…" autocomplete="off">
+                <button type="button" class="chat-send-btn" onclick="sendMessage()">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+                <button type="button" style="font-size:22px;color:var(--ig-text2);" title="Like" onclick="sendMessage('❤️')">
+                    <i class="fa-regular fa-heart"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+let activeUserId = null;
+let activeUserName = null;
+
+function openConversation(userId, username, fullName) {
+    activeUserId = userId;
+    activeUserName = username;
+
+    // Mark active
+    document.querySelectorAll('.msg-user-row').forEach(r => r.classList.remove('active'));
+    document.getElementById('convo-' + userId)?.classList.add('active');
+
+    // Show chat window
+    document.getElementById('chat-welcome').style.display = 'none';
+    const chatWin = document.getElementById('active-chat');
+    chatWin.style.display = 'flex';
+
+    // Update header
+    document.getElementById('chat-header-name').textContent = username;
+    document.getElementById('chat-online-label').textContent = fullName !== username ? fullName + ' · Active now' : 'Active now';
+    document.getElementById('chat-header-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=random&size=36`;
+
+    // Load demo messages
+    const container = document.getElementById('chat-messages');
+    container.innerHTML = `
+        <div style="text-align:center;color:var(--ig-text2);font-size:13px;padding:20px 0 10px;">
+            <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=random&size=56" style="width:56px;height:56px;border-radius:50%;margin:0 auto 10px;">
+            <div style="font-weight:700;font-size:15px;color:var(--ig-text);">${username}</div>
+            <div style="font-size:12px;">${fullName}</div>
+            <button style="background:var(--ig-bg3);padding:8px 16px;border-radius:8px;font-size:14px;font-weight:700;margin-top:10px;" onclick="alert('Profile coming soon!')">View profile</button>
+        </div>
+        <div class="chat-msg chat-msg-recv">
+            <div class="chat-bubble">👋 Hi! I saw your civic report. Good job reporting that!</div>
+        </div>
+        <div class="chat-msg chat-msg-sent">
+            <div class="chat-bubble">Thanks! It's been an issue for weeks now.</div>
+        </div>
+    `;
+    container.scrollTop = container.scrollHeight;
+
+    // Mobile: full screen
+    if (window.innerWidth <= 768) {
+        document.getElementById('msg-sidebar').classList.add('hidden-mobile');
+        chatWin.classList.add('full-mobile');
+    }
+}
+
+function sendMessage(preset) {
+    const input = document.getElementById('chat-msg-input');
+    const text = preset || input.value.trim();
+    if (!text) return;
+
+    // Append sent
+    const container = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg chat-msg-sent';
+    div.innerHTML = `<div class="chat-bubble">${escapeHtml(text)}</div>`;
+    container.appendChild(div);
+    if (!preset) input.value = '';
+    container.scrollTop = container.scrollHeight;
+
+    // Simulate reply
+    setTimeout(() => {
+        const replies = [
+            'Got it! I will follow up on that.',
+            'Thanks for keeping us updated.',
+            'The department has been notified.',
+            "We'll get back to you shortly.",
+            '🙏 Thanks for your civic contribution!',
+        ];
+        const reply = document.createElement('div');
+        reply.className = 'chat-msg chat-msg-recv';
+        reply.innerHTML = `<div class="chat-bubble">${replies[Math.floor(Math.random() * replies.length)]}</div>`;
+        container.appendChild(reply);
+        container.scrollTop = container.scrollHeight;
+    }, 1200 + Math.random() * 800);
+}
+
+function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function backToList() {
+    document.getElementById('msg-sidebar').classList.remove('hidden-mobile');
+    document.getElementById('active-chat').classList.remove('full-mobile');
+}
+
+function switchMsgTab(btn, tab) {
+    document.querySelectorAll('.msg-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'requests') {
+        document.getElementById('msg-list').innerHTML = `
+            <div style="padding:40px 20px;text-align:center;color:var(--ig-text2);">
+                <i class="fa-regular fa-envelope" style="font-size:48px;margin-bottom:16px;display:block;"></i>
+                <p>No message requests yet.</p>
+            </div>`;
+    } else {
+        location.reload();
+    }
+}
+
+function filterConvos(q) {
+    q = q.toLowerCase();
+    document.querySelectorAll('.msg-user-row').forEach(row => {
+        const name = row.dataset.userName?.toLowerCase() || '';
+        row.style.display = name.includes(q) ? 'flex' : 'none';
+    });
+}
+
+// Enter to send
+document.getElementById('chat-msg-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); sendMessage(); }
+});
+</script>
+{% endblock %}

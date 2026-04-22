@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CivicConnect{% block page_title %}{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script>
+        (function() {
+            if (localStorage.getItem('theme') === 'light') {
+                document.documentElement.classList.add('light-theme');
+            }
+        })();
+    </script>
+</head>
+<body class="{% if current_user.is_authenticated %}logged-in{% endif %}">
+    <script>
+        if (localStorage.getItem('theme') === 'light') document.body.classList.add('light-theme');
+        window.currentUser = {
+            id: {{ current_user.id if current_user.is_authenticated else 'null' }},
+            username: "{{ current_user.username if current_user.is_authenticated else '' }}"
+        };
+    </script>
+
+    {% if current_user.is_authenticated %}
+    <!-- ─── AUTHENTICATED LAYOUT ─── -->
+    <div class="app-layout">
+        <nav class="sidebar" id="sidebar">
+            <a href="{{ url_for('main.feed') }}" class="sidebar-logo">
+                <span class="logo-full">CivicConnect</span>
+                <span class="logo-icon"><i class="fa-solid fa-city"></i></span>
+            </a>
+
+            <a href="{{ url_for('main.feed') }}" class="nav-link {% if request.endpoint == 'main.feed' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.feed' %}solid{% else %}regular{% endif %} fa-house"></i><span>Home</span>
+            </a>
+            <a href="{{ url_for('main.search') }}" class="nav-link {% if request.endpoint == 'main.search' %}active{% endif %}">
+                <i class="fa-solid fa-magnifying-glass"></i><span>Search</span>
+            </a>
+            <a href="{{ url_for('main.explore') }}" class="nav-link {% if request.endpoint == 'main.explore' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.explore' %}solid{% else %}regular{% endif %} fa-compass"></i><span>Explore</span>
+            </a>
+            <a href="{{ url_for('main.reels') }}" class="nav-link {% if request.endpoint == 'main.reels' %}active{% endif %}">
+                <i class="fa-solid fa-clapperboard"></i><span>Reels</span>
+            </a>
+            <a href="{{ url_for('main.messages') }}" class="nav-link {% if request.endpoint == 'main.messages' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.messages' %}solid{% else %}regular{% endif %} fa-paper-plane"></i><span>Messages</span>
+            </a>
+            <a href="{{ url_for('main.notifications') }}" class="nav-link {% if request.endpoint == 'main.notifications' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.notifications' %}solid{% else %}regular{% endif %} fa-heart"></i><span>Notifications</span>
+            </a>
+            <a href="{{ url_for('main.create_post') }}" class="nav-link {% if request.endpoint == 'main.create_post' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.create_post' %}solid{% else %}regular{% endif %} fa-square-plus"></i><span>Create</span>
+            </a>
+            {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                <i class="fa-solid fa-chart-bar"></i><span>Dashboard</span>
+            </a>
+            {% endif %}
+            <a href="{{ url_for('main.profile') }}" class="nav-link nav-profile-link {% if request.endpoint == 'main.profile' %}active{% endif %}">
+                <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=random&size=26" class="nav-profile-pic" alt="">
+                <span>Profile</span>
+            </a>
+
+            <div style="flex-grow:1;"></div>
+
+            <div class="more-menu-wrap">
+                <button class="nav-link more-btn" id="more-btn">
+                    <i class="fa-solid fa-bars"></i><span>More</span>
+                </button>
+                <div class="more-menu" id="more-menu">
+                    <button class="more-item" id="theme-toggle">
+                        <i class="fa-solid fa-moon" id="theme-icon"></i> Switch Appearance
+                    </button>
+                    <a href="{{ url_for('auth.logout') }}" class="more-item more-item-danger">
+                        <i class="fa-solid fa-right-from-bracket"></i> Log out
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div class="main-inner">
+                {% with msgs = get_flashed_messages(with_categories=true) %}
+                  {% if msgs %}
+                    <ul class="flashes">
+                    {% for cat, msg in msgs %}
+                      <li class="flash-{{ cat }}">{{ msg }}</li>
+                    {% endfor %}
+                    </ul>
+                  {% endif %}
+                {% endwith %}
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+
+        <nav class="bottom-nav">
+            <a href="{{ url_for('main.feed') }}" class="nav-item {% if request.endpoint == 'main.feed' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.feed' %}solid{% else %}regular{% endif %} fa-house"></i>
+            </a>
+            <a href="{{ url_for('main.explore') }}" class="nav-item {% if request.endpoint == 'main.explore' %}active{% endif %}">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </a>
+            <a href="{{ url_for('main.create_post') }}" class="nav-item {% if request.endpoint == 'main.create_post' %}active{% endif %}">
+                <i class="fa-{% if request.endpoint == 'main.create_post' %}solid{% else %}regular{% endif %} fa-square-plus"></i>
+            </a>
+            <a href="{{ url_for('main.reels') }}" class="nav-item {% if request.endpoint == 'main.reels' %}active{% endif %}">
+                <i class="fa-solid fa-clapperboard"></i>
+            </a>
+            <a href="{{ url_for('main.profile') }}" class="nav-item {% if request.endpoint == 'main.profile' %}active{% endif %}">
+                <img src="https://ui-avatars.com/api/?name={{ current_user.username }}&background=random&size=26" style="border-radius:50%;width:26px;height:26px;" alt="">
+            </a>
+        </nav>
+    </div>
+
+    {% else %}
+    <!-- ─── UNAUTHENTICATED LAYOUT ─── -->
+    <main class="auth-main">
+        {% with msgs = get_flashed_messages(with_categories=true) %}
+          {% if msgs %}
+            <ul class="flashes" style="position:fixed;top:20px;width:calc(100% - 40px);max-width:400px;left:50%;transform:translateX(-50%);z-index:999;">
+            {% for cat, msg in msgs %}
+              <li class="flash-{{ cat }}">{{ msg }}</li>
+            {% endfor %}
+            </ul>
+          {% endif %}
+        {% endwith %}
+        {% block auth_content %}{% endblock %}
+    </main>
+    {% endif %}
+
+    <!-- Story Viewer Modal -->
+    <div id="story-viewer" class="story-modal" style="display:none;">
+        <div class="story-modal-bg" onclick="closeStoryViewer()"></div>
+        <div class="story-content-wrap">
+            <div class="story-progress-container">
+                <!-- Progress segments injected via JS -->
+            </div>
+            <div class="story-header">
+                <div class="story-user">
+                    <img src="" class="story-user-avatar" id="sv-avatar" alt="">
+                    <span class="story-username" id="sv-username"></span>
+                    <span class="story-time" id="sv-time"></span>
+                </div>
+                <div class="story-close" onclick="closeStoryViewer()"><i class="fa-solid fa-xmark"></i></div>
+            </div>
+            <div class="story-media-container" id="sv-media">
+                <!-- Media injected via JS -->
+            </div>
+            <div class="story-nav story-nav-prev" onclick="prevStory()"><i class="fa-solid fa-chevron-left"></i></div>
+            <div class="story-nav story-nav-next" onclick="nextStory()"><i class="fa-solid fa-chevron-right"></i></div>
+            
+            <div class="story-footer">
+                <input type="text" placeholder="Send message" class="story-reply-input">
+                <button class="story-reply-btn"><i class="fa-regular fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Detail Modal -->
+    <div id="post-viewer" class="post-modal" style="display:none;">
+        <div class="post-modal-bg" onclick="closePostModal()"></div>
+        <div class="post-modal-content">
+            <div class="pm-left">
+                <div class="pm-media-wrap" id="pm-media">
+                    <!-- Media injected via JS -->
+                </div>
+            </div>
+            <div class="pm-right">
+                <div class="pm-header">
+                    <div class="pm-user">
+                        <img src="" class="pm-avatar" id="pm-avatar" alt="">
+                        <span class="pm-username" id="pm-username"></span>
+                        <span class="pm-follow-link">• Follow</span>
+                    </div>
+                    <div class="pm-close" onclick="closePostModal()"><i class="fa-solid fa-xmark"></i></div>
+                </div>
+                <div class="pm-details">
+                    <div class="pm-caption-row">
+                        <img src="" class="pm-avatar" id="pm-avatar-caption" alt="">
+                        <p><strong id="pm-username-caption"></strong> <span id="pm-caption"></span></p>
+                    </div>
+                    <div class="pm-tags">
+                        <span class="pm-tag-dept" id="pm-dept"></span>
+                        <span class="pm-tag-loc" id="pm-loc"><i class="fa-solid fa-location-dot"></i> <span></span></span>
+                    </div>
+                    <div class="pm-comments" id="pm-comments">
+                        <!-- Comments injected via JS -->
+                    </div>
+                </div>
+                <div class="pm-actions-area">
+                    <div class="pm-main-actions">
+                        <div class="pm-action-icons">
+                            <i class="fa-regular fa-heart" id="pm-like-icon" onclick="handlePmLike()"></i>
+                            <i class="fa-regular fa-comment"></i>
+                            <i class="fa-regular fa-paper-plane"></i>
+                        </div>
+                        <i class="fa-regular fa-bookmark"></i>
+                    </div>
+                    <div class="pm-likes-count">
+                        <span id="pm-likes-count">0</span> likes
+                    </div>
+                    <div class="pm-date" id="pm-date"></div>
+                </div>
+                <div class="pm-input-area">
+                    <i class="fa-regular fa-face-smile"></i>
+                    <input type="text" placeholder="Add a comment..." id="pm-comment-input">
+                    <button class="pm-post-btn" id="pm-post-btn" onclick="handlePmComment()">Post</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

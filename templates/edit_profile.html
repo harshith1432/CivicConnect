@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block page_title %} · Edit Profile{% endblock %}
+{% block content %}
+<div style="width:100%;max-width:640px;">
+    <div style="display:flex;align-items:center;margin-bottom:32px;gap:20px;">
+        <button onclick="history.back()" style="font-size:20px;color:var(--ig-text);"><i class="fa-solid fa-arrow-left"></i></button>
+        <h2 style="font-size:20px;font-weight:700;">Edit profile</h2>
+    </div>
+
+    <!-- Avatar section -->
+    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--ig-bg2);border-radius:16px;padding:16px 20px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:14px;">
+            <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=random&size=56" style="width:56px;height:56px;border-radius:50%;" alt="">
+            <div>
+                <div style="font-size:15px;font-weight:700;">{{ user.username }}</div>
+                <div style="font-size:13px;color:var(--ig-text2);">{{ user.full_name or 'No full name set' }}</div>
+            </div>
+        </div>
+        <button class="btn-primary" style="width:auto;padding:8px 16px;font-size:13px;" onclick="alert('Profile photo upload coming soon!')">Change photo</button>
+    </div>
+
+    <!-- Edit Form -->
+    <form method="POST" action="{{ url_for('main.edit_profile') }}">
+        <div style="background:var(--ig-bg2);border-radius:16px;overflow:hidden;margin-bottom:16px;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--ig-border);">
+                <label style="font-size:12px;font-weight:700;color:var(--ig-text2);display:block;margin-bottom:6px;">Full Name</label>
+                <input type="text" name="full_name" value="{{ user.full_name or '' }}" class="input-field" style="margin:0;padding:0;background:transparent;border:none;font-size:15px;" placeholder="Full name">
+            </div>
+            <div style="padding:16px 20px;border-bottom:1px solid var(--ig-border);">
+                <label style="font-size:12px;font-weight:700;color:var(--ig-text2);display:block;margin-bottom:6px;">Username</label>
+                <input type="text" name="username" value="{{ user.username }}" class="input-field" style="margin:0;padding:0;background:transparent;border:none;font-size:15px;" placeholder="Username">
+            </div>
+            <div style="padding:16px 20px;border-bottom:1px solid var(--ig-border);">
+                <label style="font-size:12px;font-weight:700;color:var(--ig-text2);display:block;margin-bottom:6px;">Bio</label>
+                <textarea class="input-field" style="margin:0;padding:0;background:transparent;border:none;font-size:15px;border: none;resize:none;min-height:60px;outline:none;" placeholder="Bio (coming soon)" disabled>Reporting local issues to make the city better.</textarea>
+            </div>
+            <div style="padding:16px 20px;">
+                <label style="font-size:12px;font-weight:700;color:var(--ig-text2);display:block;margin-bottom:6px;">Website</label>
+                <input type="text" class="input-field" style="margin:0;padding:0;background:transparent;border:none;font-size:15px;" placeholder="Website (coming soon)" disabled>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Save</button>
+        <a href="{{ url_for('main.profile') }}" style="display:block;text-align:center;margin-top:14px;color:var(--ig-error);font-weight:600;">Cancel</a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block page_title %} · Notifications{% endblock %}
+{% block content %}
+<div class="notifications-page">
+    <div class="notifications-header">
+        <h2>Notifications</h2>
+    </div>
+
+    <!-- Today -->
+    <div class="notif-section">
+        <div class="notif-section-title">Today</div>
+
+        <div class="notif-row" style="background:rgba(0,149,246,0.05);">
+            <div style="position:relative;">
+                <img src="https://ui-avatars.com/api/?name=CivicBot&background=0095f6&color=fff&size=44" class="notif-avatar" alt="">
+                <div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:var(--ig-btn);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;border:2px solid var(--ig-bg);">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+            </div>
+            <div class="notif-body">
+                <div><span class="notif-username">CivicConnect</span> Welcome! Start reporting civic issues in your area. 🏙️</div>
+                <div class="notif-time">Just now</div>
+            </div>
+        </div>
+
+        {% if posts %}
+        {% for post in posts[:3] %}
+        <div class="notif-row">
+            <div style="position:relative;">
+                <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random&size=44" class="notif-avatar" alt="">
+                <div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#ed4956;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;border:2px solid var(--ig-bg);">
+                    <i class="fa-solid fa-heart"></i>
+                </div>
+            </div>
+            <div class="notif-body">
+                <div><span class="notif-username">{{ post.author.username }}</span> liked your report about {{ post.department }}.</div>
+                <div class="notif-time">{{ loop.index }}h ago</div>
+            </div>
+            <div class="notif-thumb-placeholder bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">
+                <i class="fa-solid fa-{% if post.department == 'Water' %}droplet{% elif post.department == 'Roads' %}road{% elif post.department == 'Electricity' %}bolt{% else %}building{% endif %}"></i>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% for post in posts[:2] %}
+        <div class="notif-row">
+            <div style="position:relative;">
+                <img src="https://ui-avatars.com/api/?name=User{{ loop.index }}&background=random&size=44" class="notif-avatar" alt="">
+                <div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#8e8e8e;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;border:2px solid var(--ig-bg);">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+            </div>
+            <div class="notif-body">
+                <div><span class="notif-username">LocalUser{{ loop.index }}</span> started following you.</div>
+                <div class="notif-time">{{ loop.index + 1 }}h ago</div>
+            </div>
+            <button class="btn-follow" style="margin-left:auto;" onclick="toggleFollow(this)">Follow</button>
+        </div>
+        {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- This Week -->
+    <div class="notif-section">
+        <div class="notif-section-title">This Week</div>
+
+        {% if posts %}
+        {% for post in posts[3:6] %}
+        <div class="notif-row">
+            <div style="position:relative;">
+                <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random&size=44" class="notif-avatar" alt="">
+                <div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#2d2d2d;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;border:2px solid var(--ig-bg);">
+                    <i class="fa-regular fa-comment"></i>
+                </div>
+            </div>
+            <div class="notif-body">
+                <div><span class="notif-username">{{ post.author.username }}</span> commented on your post: "This needs urgent attention!"</div>
+                <div class="notif-time">{{ loop.index + 1 }} days ago</div>
+            </div>
+            {% if post.media_url %}
+            <img src="{{ post.media_url }}" style="width:44px;height:44px;object-fit:cover;border-radius:4px;flex-shrink:0;" alt="">
+            {% else %}
+            <div class="notif-thumb-placeholder bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">
+                <i class="fa-solid fa-building"></i>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <div class="notif-row">
+            <div style="position:relative;">
+                <img src="https://ui-avatars.com/api/?name=CityAdmin&background=06d6a0&color=fff&size=44" class="notif-avatar" alt="">
+                <div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:var(--ig-success);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;border:2px solid var(--ig-bg);">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+            </div>
+            <div class="notif-body">
+                <div><span class="notif-username">CityAdmin</span> resolved a civic issue you reported. <span style="color:var(--ig-success);font-weight:600;">Well done!</span></div>
+                <div class="notif-time">3 days ago</div>
+            </div>
+            <div class="notif-thumb-placeholder" style="background:rgba(6,214,160,0.2);color:var(--ig-success);">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Older -->
+    <div class="notif-section">
+        <div class="notif-section-title">Older</div>
+
+        <div class="notif-row">
+            <img src="https://ui-avatars.com/api/?name=CivicConnect&background=0095f6&color=fff&size=44" class="notif-avatar" alt="">
+            <div class="notif-body">
+                <div><span class="notif-username">CivicConnect</span> Your account has been set up. Start making a difference in your city! 🌆</div>
+                <div class="notif-time">1 week ago</div>
+            </div>
+        </div>
+
+        <div class="notif-row">
+            <img src="https://ui-avatars.com/api/?name=SystemUpdate&background=8e8e8e&color=fff&size=44" class="notif-avatar" alt="">
+            <div class="notif-body">
+                <div><span class="notif-username">CivicConnect</span> New departments are now available! Tag <strong>Sanitation</strong> and <strong>Public Parks</strong> in your reports.</div>
+                <div class="notif-time">2 weeks ago</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center;padding:20px;">
+        <button class="btn-load-more" onclick="this.textContent='No more notifications'">Load more</button>
+    </div>
+</div>
+
+<script>
+function toggleFollow(btn) {
+    btn.textContent = btn.textContent === 'Following' ? 'Follow' : 'Following';
+    btn.classList.toggle('following');
+}
+// Mark all as read on visit
+document.querySelectorAll('.notif-row').forEach(r => {
+    r.addEventListener('click', () => {
+        r.style.background = 'transparent';
+    });
+});
+</script>
+{% endblock %}

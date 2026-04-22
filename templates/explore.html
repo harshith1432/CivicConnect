@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block page_title %} · Explore{% endblock %}
+{% block content %}
+<div class="explore-page">
+    <!-- Header -->
+    <div class="explore-page-header">
+        <h2>Explore</h2>
+        <p class="explore-subtitle">Discover civic reports from across the city</p>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="explore-filter-tabs">
+        <button class="filter-tab active" data-dept="all">For You</button>
+        <button class="filter-tab" data-dept="Roads"><i class="fa-solid fa-road"></i> Roads</button>
+        <button class="filter-tab" data-dept="Water"><i class="fa-solid fa-droplet"></i> Water</button>
+        <button class="filter-tab" data-dept="Electricity"><i class="fa-solid fa-bolt"></i> Electricity</button>
+        <button class="filter-tab" data-dept="Sanitation"><i class="fa-solid fa-trash"></i> Sanitation</button>
+        <button class="filter-tab" data-dept="Public Parks"><i class="fa-solid fa-tree"></i> Parks</button>
+    </div>
+
+    <!-- Grid -->
+    <div class="explore-grid">
+        {% for post in posts %}
+        <div class="explore-item" data-post-id="{{ post.id }}" data-dept="{{ post.department }}">
+            {% if post.media_url and (post.media_url.endswith('.mp4') or post.media_url.endswith('.webm') or post.media_url.endswith('.mov')) %}
+                <video src="{{ post.media_url }}" muted loop></video>
+                <div class="explore-reel-badge"><i class="fa-solid fa-clapperboard"></i></div>
+            {% elif post.media_url %}
+                <img src="{{ post.media_url }}" alt="{{ post.department }}" loading="lazy">
+            {% else %}
+                <div class="explore-no-media">
+                    <i class="fa-solid fa-{% if post.department == 'Water' %}droplet{% elif post.department == 'Roads' %}road{% elif post.department == 'Electricity' %}bolt{% elif post.department == 'Sanitation' %}trash{% else %}tree{% endif %}" style="font-size:28px;"></i>
+                    <span>{{ post.department }}</span>
+                </div>
+            {% endif %}
+            <span class="explore-status-badge bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">{{ post.status }}</span>
+            <div class="explore-hover">
+                <span><i class="fa-solid fa-heart"></i> {{ post.likes.count() }}</span>
+                <span><i class="fa-solid fa-comment"></i> {{ post.comments.count() }}</span>
+            </div>
+        </div>
+        {% else %}
+        <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--ig-text2);">
+            <i class="fa-regular fa-compass" style="font-size:64px;margin-bottom:20px;display:block;"></i>
+            <h3 style="font-size:22px;font-weight:700;color:var(--ig-text);margin-bottom:10px;">Nothing to explore yet</h3>
+            <p style="margin-bottom:20px;">Be the first to report a civic issue!</p>
+            <a href="{{ url_for('main.create_post') }}" style="background:var(--ig-btn);color:#fff;padding:10px 24px;border-radius:8px;font-weight:600;">Create Report</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}

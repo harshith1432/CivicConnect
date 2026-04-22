@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block page_title %} · {{ user.username }}{% endblock %}
+{% block content %}
+<div class="profile-page">
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="profile-avatar-wrap">
+            <div class="profile-avatar-ring">
+                <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=random&size=150&bold=true&font-size=0.4" class="profile-avatar" alt="{{ user.username }}">
+            </div>
+        </div>
+
+        <div class="profile-info">
+            <div class="profile-top">
+                <h2 class="profile-username">{{ user.username }}</h2>
+                {% if user.id == current_user.id %}
+                <a href="{{ url_for('main.edit_profile') }}" class="profile-edit-btn">Edit profile</a>
+                <button class="profile-icon-btn" id="profile-settings-btn"><i class="fa-solid fa-gear"></i></button>
+                {% else %}
+                <button class="profile-edit-btn btn-follow-ajax {% if current_user.is_following(user) %}following{% endif %}" data-user-id="{{ user.id }}">
+                    {% if current_user.is_following(user) %}Following{% else %}Follow{% endif %}
+                </button>
+                <button class="profile-edit-btn">Message</button>
+                <button class="profile-icon-btn"><i class="fa-solid fa-user-plus"></i></button>
+                {% endif %}
+            </div>
+
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <span class="stat-count">{{ posts|length }}</span>
+                    <span class="stat-label">posts</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-count" id="follower-count">{{ user.followers.count() }}</span>
+                    <span class="stat-label">followers</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-count" id="following-count">{{ user.followed.count() }}</span>
+                    <span class="stat-label">following</span>
+                </div>
+            </div>
+
+            <div class="profile-bio">
+                <div class="profile-full-name">{{ user.full_name or user.username }}</div>
+                <div class="profile-tagline">Civic Reporter{% if user.is_admin %} • Department Admin{% endif %}</div>
+                <p class="profile-bio-text">🏙️ Reporting local issues to make the city better.<br>📍 Your City · CivicConnect Verified</p>
+                <a href="#" class="profile-link"><i class="fa-solid fa-link" style="font-size:11px;"></i> civicconnect.app/{{ user.username }}</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Story Highlights Bar -->
+    <div class="highlights-bar">
+        <div class="highlight-item" onclick="alert('Highlights coming soon!')">
+            <div class="highlight-circle highlight-add-circle">
+                <i class="fa-solid fa-plus"></i>
+            </div>
+            <span class="highlight-label">New</span>
+        </div>
+        <div class="highlight-item">
+            <div class="highlight-circle" style="background:linear-gradient(135deg,#f09433,#e6683c,#dc2743);">
+                <i class="fa-solid fa-road" style="color:white;font-size:22px;"></i>
+            </div>
+            <span class="highlight-label">Roads</span>
+        </div>
+        <div class="highlight-item">
+            <div class="highlight-circle" style="background:linear-gradient(135deg,#0095f6,#00b4d8);">
+                <i class="fa-solid fa-droplet" style="color:white;font-size:22px;"></i>
+            </div>
+            <span class="highlight-label">Water</span>
+        </div>
+        <div class="highlight-item">
+            <div class="highlight-circle" style="background:linear-gradient(135deg,#f77f00,#fcbf49);">
+                <i class="fa-solid fa-bolt" style="color:white;font-size:22px;"></i>
+            </div>
+            <span class="highlight-label">Electric</span>
+        </div>
+        <div class="highlight-item">
+            <div class="highlight-circle" style="background:linear-gradient(135deg,#4cc9f0,#06d6a0);">
+                <i class="fa-solid fa-tree" style="color:white;font-size:22px;"></i>
+            </div>
+            <span class="highlight-label">Parks</span>
+        </div>
+    </div>
+
+    <!-- Profile Tabs -->
+    <div class="profile-tabs">
+        <button class="profile-tab active" id="tab-posts" onclick="switchTab('posts')">
+            <i class="fa-solid fa-table-cells"></i> <span>POSTS</span>
+        </button>
+        <button class="profile-tab" id="tab-reels" onclick="switchTab('reels')">
+            <i class="fa-solid fa-clapperboard"></i> <span>REELS</span>
+        </button>
+        <button class="profile-tab" id="tab-saved" onclick="switchTab('saved')">
+            <i class="fa-regular fa-bookmark"></i> <span>SAVED</span>
+        </button>
+        <button class="profile-tab" id="tab-tagged" onclick="switchTab('tagged')">
+            <i class="fa-solid fa-user-tag"></i> <span>TAGGED</span>
+        </button>
+    </div>
+
+    <!-- Posts Grid -->
+    <div class="profile-grid" id="grid-posts">
+        {% for post in posts %}
+        <div class="grid-item" data-post-id="{{ post.id }}">
+            {% if post.media_url and (post.media_url.endswith('.mp4') or post.media_url.endswith('.webm')) %}
+                <video src="{{ post.media_url }}" muted></video>
+                <div class="grid-reel-badge"><i class="fa-solid fa-clapperboard"></i></div>
+            {% elif post.media_url %}
+                <img src="{{ post.media_url }}" alt="{{ post.department }}" loading="lazy">
+            {% else %}
+                <div class="grid-no-media">
+                    <i class="fa-solid fa-building" style="font-size:24px;"></i>
+                    <small>{{ post.department }}</small>
+                </div>
+            {% endif %}
+            <div class="grid-hover">
+                <span><i class="fa-solid fa-heart"></i> {{ post.likes.count() }}</span>
+                <span><i class="fa-solid fa-comment"></i> {{ post.comments.count() }}</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="grid-empty" style="grid-column:1/-1;">
+            <div class="grid-empty-icon"><i class="fa-regular fa-camera"></i></div>
+            <h3>Share Photos & Videos</h3>
+            <p>When you share photos and videos, they'll appear on your profile.</p>
+            <a href="{{ url_for('main.create_post') }}" class="grid-empty-btn">Share your first photo</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Reels Tab (hidden) -->
+    <div class="profile-grid" id="grid-reels" style="display:none;">
+        {% set video_posts = posts|selectattr('media_url','defined')|list %}
+        {% for post in posts if post.media_url and (post.media_url.endswith('.mp4') or post.media_url.endswith('.webm')) %}
+        <div class="grid-item" data-post-id="{{ post.id }}">
+            <video src="{{ post.media_url }}" muted></video>
+            <div class="grid-reel-badge"><i class="fa-solid fa-clapperboard"></i></div>
+            <div class="grid-hover">
+                <span><i class="fa-solid fa-heart"></i> {{ post.likes.count() }}</span>
+                <span><i class="fa-solid fa-play"></i> {{ post.comments.count() }}</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="grid-empty" style="grid-column:1/-1;">
+            <div class="grid-empty-icon"><i class="fa-solid fa-clapperboard"></i></div>
+            <h3>No Reels Yet</h3>
+            <p>Upload a video report to create a reel.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Saved Tab (hidden) -->
+    <div class="profile-grid" id="grid-saved" style="display:none;">
+        <div class="grid-empty" style="grid-column:1/-1;">
+            <div class="grid-empty-icon"><i class="fa-regular fa-bookmark"></i></div>
+            <h3>Only You Can See What You've Saved</h3>
+            <p>Save photos and videos that you want to see again. No one is notified, and only you can see what you've saved.</p>
+        </div>
+    </div>
+
+    <!-- Tagged Tab (hidden) -->
+    <div class="profile-grid" id="grid-tagged" style="display:none;">
+        <div class="grid-empty" style="grid-column:1/-1;">
+            <div class="grid-empty-icon"><i class="fa-solid fa-user-tag"></i></div>
+            <h3>Photos and Videos of You</h3>
+            <p>When people tag you in photos and videos, they'll appear here.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Settings Popup -->
+<div class="settings-modal" id="settings-modal" style="display:none;">
+    <div class="settings-modal-content">
+        <h3 class="settings-title">Settings</h3>
+        <a href="#" class="settings-item"><i class="fa-solid fa-qrcode"></i> QR Code</a>
+        <a href="#" class="settings-item"><i class="fa-solid fa-bookmark"></i> Saved</a>
+        <a href="#" class="settings-item"><i class="fa-solid fa-archive"></i> Archive</a>
+        <a href="#" class="settings-item"><i class="fa-solid fa-chart-bar"></i> Insights</a>
+        <a href="#" class="settings-item"><i class="fa-solid fa-user-plus"></i> Close Friends</a>
+        <a href="#" class="settings-item" id="settings-theme-toggle"><i class="fa-solid fa-moon"></i> Switch Appearance</a>
+        <div class="settings-divider"></div>
+        <a href="{{ url_for('auth.logout') }}" class="settings-item settings-danger"><i class="fa-solid fa-right-from-bracket"></i> Log out</a>
+        <button class="settings-item" onclick="closeSettings()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+    </div>
+</div>
+<div class="settings-overlay" id="settings-overlay" style="display:none;" onclick="closeSettings()"></div>
+
+<script>
+// Tab and modal logic moved to main.js if not already there, 
+// but keeping tab switching here for now as it's simple. 
+// However, follow button is now handled by main.js
+</script>
+{% endblock %}

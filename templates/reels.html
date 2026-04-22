@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block page_title %} · Reels{% endblock %}
+{% block content %}
+<div class="reels-page" id="reels-page">
+    {% for post in posts %}
+    <div class="reel-item" id="reel-{{ post.id }}">
+        <video class="reel-video" src="{{ post.media_url }}" loop muted playsinline
+               onclick="togglePlay(this)"
+               onloadedmetadata="this.volume=0.5">
+        </video>
+
+        <!-- Left overlay: caption + dept -->
+        <div class="reel-overlay">
+            <div class="reel-author">
+                <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&background=random&size=32" class="avatar" style="border:2px solid white;" alt="">
+                <span style="font-weight:700;">{{ post.author.username }}</span>
+                <button class="reel-follow-btn" onclick="this.textContent = this.textContent === 'Follow' ? 'Following' : 'Follow'">Follow</button>
+            </div>
+            <p class="reel-caption">{{ post.caption }}</p>
+            <div class="reel-meta">
+                <span><i class="fa-solid fa-tag"></i> {{ post.department }}</span>
+                <span><i class="fa-solid fa-location-dot"></i> {{ post.location }}</span>
+                <span class="post-label bg-{% if post.status == 'Pending' %}pending{% elif post.status == 'In Progress' %}progress{% else %}resolved{% endif %}">{{ post.status }}</span>
+            </div>
+            <!-- Audio bar -->
+            <div class="reel-audio">
+                <i class="fa-solid fa-music"></i>
+                <span>CivicConnect Report • {{ post.author.username }}</span>
+            </div>
+        </div>
+
+        <!-- Right actions panel -->
+        <div class="reel-actions">
+            <form action="{{ url_for('main.like_post', post_id=post.id) }}" method="POST" style="margin:0;">
+                <button type="submit" class="reel-action-btn">
+                    <i class="fa-solid fa-heart" style="{% if current_user.id in post.likes.with_entities(Like.user_id).all()|map(attribute=0)|list %}color:#ed4956;{% endif %}"></i>
+                    <span>{{ post.likes.count() }}</span>
+                </button>
+            </form>
+            <button class="reel-action-btn" onclick="focusReelComment({{ post.id }})">
+                <i class="fa-regular fa-comment"></i>
+                <span>{{ post.comments.count() }}</span>
+            </button>
+            <button class="reel-action-btn" onclick="sharePost('{{ post.author.username }}', '{{ post.caption[:40] }}')">
+                <i class="fa-regular fa-paper-plane"></i>
+                <span>Share</span>
+            </button>
+            <button class="reel-action-btn" onclick="toggleBookmarkReel(this)">
+                <i class="fa-regular fa-bookmark"></i>
+                <span>Save</span>
+            </button>
+            <button class="reel-action-btn" onclick="toggleMute({{ post.id }})">
+                <i class="fa-solid fa-volume-xmark" id="mute-icon-{{ post.id }}"></i>
+            </button>
+            <div class="reel-thumb">
+                {% if post.media_url %}
+                <img src="https://ui-avatars.com/api/?name={{ post.author.username }}&size=44" style="border-radius:4px;width:44px;height:44px;object-fit:cover;" alt="">
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Play button overlay -->
+        <div class="reel-play-overlay" id="play-overlay-{{ post.id }}" style="display:none;">
+            <i class="fa-solid fa-play"></i>
+        </div>
+
+        <!-- Comment drawer (mobile sheet) -->
+        <div class="reel-comment-drawer" id="reel-drawer-{{ post.id }}" style="display:none;">
+            <div class="drawer-handle"></div>
+            <h4 style="padding:16px;border-bottom:1px solid var(--ig-separator);font-size:16px;font-weight:700;">Comments</h4>
+            <div class="drawer-comments">
+                {% for c in post.comments.all() %}
+                <div class="comment-row" style="padding:10px 16px;">
+                    <span class="comment-username">{{ c.author.username }}</span>
+                    <span class="comment-text">{{ c.text }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            <form class="drawer-add-comment" action="{{ url_for('main.comment_post', post_id=post.id) }}" method="POST">
+                <input type="text" name="text" placeholder="Add a comment…" class="drawer-comment-input">
+                <button type="submit" style="color:var(--ig-primary-button);font-weight:600;">Post</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ig-secondary-text);">
+        <i class="fa-solid fa-clapperboard" style="font-size:64px;margin-bottom:20px;"></i>
+        <h2>No video reels yet</h2>
+        <p style="margin:12px 0;">Upload a video to report a civic issue</p>
+        <a href="{{ url_for('main.create_post') }}" style="background:var(--ig-primary-button);color:#fff;padding:10px 24px;border-radius:8px;font-weight:600;margin-top:10px;">Create Reel Report</a>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+// Auto-play on scroll using IntersectionObserver
+const reelObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        const vid = entry.target.querySelector('.reel-video');
+        if (!vid) return;
+        if (entry.isIntersecting) { vid.play().catch(()=>{}); }
+        else { vid.pause(); }
+    });
+}, { threshold: 0.7 });
+
+document.querySelectorAll('.reel-item').forEach(r => reelObserver.observe(r));
+
+function togglePlay(vid) {
+    if (vid.paused) { vid.play(); }
+    else { vid.pause(); }
+}
+function toggleMute(id) {
+    const vid = document.querySelector('#reel-' + id + ' .reel-video');
+    const icon = document.getElementById('mute-icon-' + id);
+    vid.muted = !vid.muted;
+    icon.className = vid.muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+}
+function focusReelComment(id) {
+    const drawer = document.getElementById('reel-drawer-' + id);
+    drawer.style.display = drawer.style.display === 'none' ? 'flex' : 'none';
+}
+function toggleBookmarkReel(btn) {
+    const icon = btn.querySelector('i');
+    icon.classList.toggle('fa-regular');
+    icon.classList.toggle('fa-solid');
+}
+function sharePost(username, caption) {
+    if (navigator.share) {
+        navigator.share({ title: username + ' on CivicConnect', text: caption, url: window.location.href });
+    } else {
+        navigator.clipboard.writeText(window.location.href);
+        alert('Link copied!');
+    }
+}
+</script>
+{% endblock %}
