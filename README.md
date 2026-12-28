@@ -1,5 +1,7 @@
 # 🏙️ CivicConnect
 
+[![CI](https://github.com/harshith1432/CivicConnect/actions/workflows/ci.yml/badge.svg)](https://github.com/harshith1432/CivicConnect/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) ![Python](https://img.shields.io/badge/python-3.12-blue.svg)
+
 **Empowering Communities through Social Accountability**
 
 CivicConnect is a modern web application designed to bridge the gap between citizens and local authorities. It combines the engagement of a social network with the utility of a civic reporting tool, allowing users to report local issues, track their progress, and interact with their community.
